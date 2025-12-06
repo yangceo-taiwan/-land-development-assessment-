@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【V18.0】宏國|易丞地政 - 雙向財務決策系統</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 品牌識別色 */
+            --brand-dark: #2C3E50;
+            --brand-gold: #C5A065;
+            --brand-blue: #2980B9;
+            --bg-body: #F4F6F7;
+            --bg-card: #FFFFFF;
+            
+            /* 功能色 */
+            --accent-red: #E74C3C;
+            --accent-green: #27AE60;
+            --line-green: #06C755;
+            --review-orange: #F39C12;
+            
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background: var(--bg-body); 
+            color: #333; 
+            margin: 0; 
+            padding: 20px; 
+            padding-bottom: 100px; /* 留給 FAB 的空間 */
+            line-height: 1.6;
+        }
+
+        /* --- Header --- */
+        .header { text-align: center; margin-bottom: 30px; animation: fadeIn 0.8s ease; }
+        .logo-group img { height: 60px; margin: 0 10px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); }
+        .header h1 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--brand-dark); margin: 15px 0 5px; }
+        .header .subtitle { color: var(--brand-gold); font-size: 1rem; letter-spacing: 1px; }
+
+        /* --- Layout --- */
+        .container { display: grid; gap: 25px; max-width: 1200px; margin: 0 auto; }
+        @media(min-width: 1024px) { .container { grid-template-columns: 400px 1fr; } }
+
+        /* --- Cards --- */
+        .card { 
+            background: var(--bg-card); border-radius: 12px; padding: 25px; 
+            box-shadow: var(--shadow); border: 1px solid #FFF; margin-bottom: 20px; 
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: translateY(-2px); }
+        .card-header { 
+            font-size: 1.1rem; font-weight: 700; color: var(--brand-dark); 
+            border-bottom: 2px solid #EEE; padding-bottom: 10px; margin-bottom: 20px; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* --- Inputs --- */
+        .input-row { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; }
+        .input-col { flex: 1; }
+        .label { display: block; font-size: 0.9rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+        .input { 
+            width: 100%; padding: 10px; border: 1px solid #BDC3C7; border-radius: 6px; 
+            text-align: right; font-size: 1rem; font-family: 'Consolas', monospace; background: #FAFAFA; 
+        }
+        .input:focus { border-color: var(--brand-gold); background: #FFF; }
+        .input-readonly { background: #EAECEE; color: #7F8C8D; cursor: default; }
+        select.input { text-align: left; }
+
+        .calc-feedback { font-size: 0.8rem; color: var(--brand-blue); text-align: right; margin-top: 4px; font-weight: bold; }
+        .warn-text { color: var(--accent-red); font-size: 0.75rem; display: none; text-align: right; }
+
+        /* --- Highlight Box --- */
+        .highlight-box { background: #FFF9C4; border: 1px dashed #F1C40F; padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .input-highlight { border: 2px solid #F1C40F; background: #FFF; font-weight: bold; font-size: 1.2rem; color: #D35400; }
+
+        /* --- Buttons --- */
+        .btn-fill { background: transparent; border: 1px solid var(--brand-dark); color: var(--brand-dark); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+        .btn-fill:hover { background: var(--brand-dark); color: white; }
+        
+        /* --- Tabs --- */
+        .tab-group { display: flex; border-bottom: 2px solid #DDD; margin-bottom: 20px; }
+        .tab { padding: 12px 20px; cursor: pointer; font-size: 1rem; font-weight: 600; color: #999; border-bottom: 3px solid transparent; transition: 0.3s; }
+        .tab:hover { color: var(--brand-dark); }
+        .tab.active { color: var(--brand-dark); border-bottom-color: var(--brand-gold); }
+        .section-box { display: none; animation: fadeIn 0.4s; }
+        .section-box.active { display: block; }
+
+        /* --- Tables --- */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        .data-table th { text-align: left; padding: 10px; color: #666; border-bottom: 1px solid #EEE; background: #F9F9F9; }
+        .data-table td { padding: 10px; border-bottom: 1px solid #EEE; text-align: right; font-family: 'Consolas', monospace; font-weight: 600; }
+        .row-total td { background: #FEF9E7; color: #D35400; font-size: 1.1rem; border-top: 2px solid #F39C12; }
+        .row-net td { background: #E8F8F5; color: var(--accent-green); font-size: 1.3rem; border-top: 2px solid var(--accent-green); }
+
+        /* --- Target Calc (Reverse) --- */
+        .target-box { background: #EBF5FB; padding: 20px; border-radius: 8px; border: 1px solid #AED6F1; text-align: center; }
+        .target-title { font-weight: bold; color: var(--brand-blue); margin-bottom: 10px; display: block; }
+        .target-result { font-size: 2rem; font-weight: 800; color: var(--brand-dark); font-family: 'Playfair Display'; margin: 10px 0; }
+        
+        /* --- FAB (Floating Action Buttons) --- */
+        .fab-container {
+            position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 1000;
+        }
+        .fab-btn {
+            width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: white; text-decoration: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s, width 0.2s; overflow: hidden; white-space: nowrap; font-weight: bold; font-size: 0;
+        }
+        .fab-btn:hover { transform: scale(1.05); width: 140px; font-size: 0.9rem; padding-left: 10px; justify-content: flex-start; }
+        .fab-btn i { font-style: normal; font-size: 1.5rem; min-width: 50px; text-align: center; }
+        
+        .fab-line { background-color: var(--line-green); }
+        .fab-review { background-color: var(--review-orange); }
+        .fab-group { background-color: var(--brand-blue); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @media print { .fab-container, .btn-fill { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo-group">
+        <img src="宏國地政封面.jpg" alt="宏國">
+        <img src="易丞logo-01.jpg" alt="易丞">
+    </div>
+    <h1>宏國地政｜易丞地政</h1>
+    <div class="subtitle">土地開發雙向決策系統 V18.0</div>
+</div>
+
+<div class="container">
+    
+    <div class="left-panel">
+        
+        <div class="card" style="border-top: 4px solid var(--brand-gold);">
+            <div class="card-header">
+                1. 基地條件
+                <button class="btn-fill" onclick="resetDefault()">重置</button>
+            </div>
+            
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">土地坪數</label>
+                    <input type="number" id="inPing" class="input" value="52" oninput="calc()">
+                </div>
+                <div class="input-col">
+                    <label class="label">開發模式</label>
+                    <select id="inType" class="input" onchange="calc()">
+                        <option value="tou-tian">透天 (建蔽率)</option>
+                        <option value="da-lou">大樓 (容積率)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">建蔽率 %</label>
+                    <input type="number" id="inBCR" class="input" value="60" oninput="calc()">
+                </div>
+                <div class="input-col">
+                    <label class="label">容積率 %</label>
+                    <input type="number" id="inFAR" class="input" value="200" oninput="calc()">
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <label class="label" style="color:#D35400;">★ 實際可銷售總建坪</label>
+                <input type="number" id="inRealSaleArea" class="input input-highlight" value="0" oninput="calc()">
+                <div style="text-align:right; font-size:0.75rem; color:#999; margin-top:4px;">
+                    系統估算參考：<span id="txtEstArea">0</span> 坪
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">2. 成本與費用</div>
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">土地成本 (萬/坪)</label>
+                    <input type="number" id="inLandCost" class="input" value="40" oninput="calc()">
+                </div>
+                <div class="input-col">
+                    <label class="label">營造 (萬/坪)</label>
+                    <input type="number" id="inConstCost" class="input" value="10.5" oninput="calc()">
+                </div>
+            </div>
+            
+            <div class="input-row" style="background:#FFF8E1; padding:10px; border-radius:6px; border:1px solid #FFE082;">
+                <div class="input-col">
+                    <label class="label">仲介服務費 (元)</label>
+                    <input type="number" id="inBrokerFee" class="input" value="0" placeholder="請輸入金額" oninput="calc()">
+                    <div id="fbBroker" class="calc-feedback">約佔總銷 0.00%</div>
+                    <div id="warnBroker" class="warn-text">⚠️ 超過法定上限 6%</div>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">其他管銷 % <span style="font-weight:normal; color:#999">(廣告/設計/利息)</span></label>
+                    <input type="number" id="inOverhead" class="input" value="12" oninput="calc()">
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--brand-blue);">
+            <div class="card-header">
+                3. 稅務 (地政士專業評估)
+            </div>
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">預估土地增值稅 (萬)</label>
+                    <input type="number" id="inLandTax" class="input" value="0" oninput="calc()">
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="input-col">
+                    <label class="label">土地漲價總數額 (萬)</label>
+                    <input type="number" id="inLandIncBase" class="input" value="0" placeholder="可扣除額" oninput="calc()">
+                    <div class="calc-feedback" style="text-align:left; color:#7F8C8D; font-weight:normal;">*供房地合一稅基扣除</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        
+        <div class="tab-group">
+            <div class="tab active" onclick="switchTab('tab1')">A. 順向：利潤試算</div>
+            <div class="tab" onclick="switchTab('tab2')">B. 逆向：目標定價</div>
+        </div>
+
+        <div id="tab1" class="section-box active">
+            <div class="card">
+                <div class="card-header">房價設定 (預估市場行情)</div>
+                <div class="input-row">
+                    <div class="input-col">
+                        <label class="label">預估平均房價 (萬/坪)</label>
+                        <input type="number" id="inPrice" class="input" value="32" oninput="calc()">
+                    </div>
+                    <div class="input-col">
+                        <label class="label">車位總銷 (萬)</label>
+                        <input type="number" id="inParkingSales" class="input" value="0" oninput="calc()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <table class="data-table">
+                    <tr>
+                        <td style="text-align:left;">(+) 房地總銷金額</td>
+                        <td id="tSales">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; color:#7F8C8D;">- 土地與營建總成本</td>
+                        <td id="tHardCost" style="color:#7F8C8D;">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; color:#7F8C8D;">- 管銷與雜支</td>
+                        <td id="tOverhead">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; color:#D35400;">- 仲介服務費</td>
+                        <td id="tBroker" style="color:#D35400;">0</td>
+                    </tr>
+                    <tr class="row-total">
+                        <td style="text-align:left;">(=) 稅前淨利</td>
+                        <td id="tPreTax">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">- 土地增值稅</td>
+                        <td id="tLandTax">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">- 房地合一稅 (20%)</td>
+                        <td id="tHouseTax">0</td>
+                    </tr>
+                    <tr class="row-net">
+                        <td style="text-align:left;">(=) 實拿淨利 (Net)</td>
+                        <td id="tNetProfit">0</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab2" class="section-box">
+            <div class="card" style="border-top:4px solid var(--accent-green);">
+                <div class="card-header">設定獲利目標</div>
+                <div class="input-group">
+                    <label class="label" style="font-size:1.1rem; color:var(--accent-green);">您希望實拿多少錢？ (稅後淨利)</label>
+                    <input type="number" id="inTargetNet" class="input input-highlight" value="1000" oninput="calcReverse()">
+                    <div style="text-align:right; margin-top:5px; color:#666;">萬元</div>
+                </div>
+            </div>
+
+            <div class="target-box">
+                <span class="target-title">推算：平均房價需達</span>
+                <div class="target-result" id="outReqPrice">0.0</div>
+                <span style="font-size:1rem; color:#555;">萬 / 坪</span>
+                
+                <hr style="border:0; border-top:1px dashed #BDC3C7; margin:15px 0;">
+                
+                <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+                    <span>所需總銷金額：</span>
+                    <strong id="outReqSales">0 萬</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-top:5px;">
+                    <span>預估總稅負：</span>
+                    <strong id="outEstTax" style="color:var(--accent-red)">0 萬</strong>
+                </div>
+            </div>
+            
+            <p style="font-size:0.8rem; color:#7F8C8D; margin-top:15px; padding:0 10px;">
+                *此推算已自動回推包含仲介費、管銷費及房地合一稅等成本，確保您實拿上述金額。
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<div class="fab-container">
+    <a href="https://line.me/R/ti/p/@604gpqef" target="_blank" class="fab-btn fab-line" title="官方 LINE">
+        <i>💬</i> 官方 LINE
+    </a>
+    <a href="https://g.page/r/CcUysPsgjeseEAI/review" target="_blank" class="fab-btn fab-review" title="五星好評">
+        <i>⭐</i> 五星好評
+    </a>
+    <a href="https://line.me/ti/g2/aVklWxyLP1RtfstQsslGQOlP4KViuFI7PPucdQ?utm_source=invitation&utm_medium=link_copy&utm_campaign=default" target="_blank" class="fab-btn fab-group" title="加入社群">
+        <i>👥</i> 加入社群
+    </a>
+</div>
+
+<script>
+    const PING_TO_SQM = 3.305785;
+    
+    const ui = {
+        // Inputs
+        ping: document.getElementById('inPing'),
+        type: document.getElementById('inType'),
+        bcr: document.getElementById('inBCR'),
+        far: document.getElementById('inFAR'),
+        realSaleArea: document.getElementById('inRealSaleArea'),
+        txtEstArea: document.getElementById('txtEstArea'),
+        
+        price: document.getElementById('inPrice'),
+        parkingSales: document.getElementById('inParkingSales'),
+        
+        landCost: document.getElementById('inLandCost'),
+        constCost: document.getElementById('inConstCost'),
+        overhead: document.getElementById('inOverhead'),
+        
+        // New Inputs
+        brokerFee: document.getElementById('inBrokerFee'), // Amount in dollars
+        landTax: document.getElementById('inLandTax'),
+        landIncBase: document.getElementById('inLandIncBase'),
+        
+        targetNet: document.getElementById('inTargetNet'),
+
+        // Outputs (Forward)
+        tSales: document.getElementById('tSales'),
+        tHardCost: document.getElementById('tHardCost'),
+        tOverhead: document.getElementById('tOverhead'),
+        tBroker: document.getElementById('tBroker'),
+        tPreTax: document.getElementById('tPreTax'),
+        tLandTax: document.getElementById('tLandTax'),
+        tHouseTax: document.getElementById('tHouseTax'),
+        tNetProfit: document.getElementById('tNetProfit'),
+        
+        fbBroker: document.getElementById('fbBroker'),
+        warnBroker: document.getElementById('warnBroker'),
+
+        // Outputs (Reverse)
+        outReqPrice: document.getElementById('outReqPrice'),
+        outReqSales: document.getElementById('outReqSales'),
+        outEstTax: document.getElementById('outEstTax')
+    };
+
+    function format(num) { return Math.round(num).toLocaleString(); }
+    
+    function switchTab(tabId) {
+        document.querySelectorAll('.section-box').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+        
+        if(tabId === 'tab2') calcReverse(); // Recalculate reverse when switching
+    }
+
+    function resetDefault() {
+        ui.ping.value = 52;
+        calc();
+    }
+
+    // --- Core Logic: Area Estimation ---
+    function updateAreaEst() {
+        let ping = parseFloat(ui.ping.value) || 0;
+        let type = ui.type.value;
+        let legalArea = 0;
+        let sysEst = 0;
+
+        if (type === 'tou-tian') {
+            let bcr = (parseFloat(ui.bcr.value) || 0) / 100;
+            // 簡化估算：地坪 x 建蔽 x 4樓 x 1.15
+            sysEst = ping * bcr * 4 * 1.15;
+        } else {
+            let far = (parseFloat(ui.far.value) || 0) / 100;
+            // 簡化估算：地坪 x 容積 x 1.6
+            sysEst = ping * far * 1.6;
+        }
+        
+        ui.txtEstArea.innerText = sysEst.toFixed(1);
+        
+        // Auto-fill if empty
+        if(parseFloat(ui.realSaleArea.value) === 0) {
+            ui.realSaleArea.value = sysEst.toFixed(1);
+        }
+    }
+
+    // --- A. Forward Calculation ---
+    function calc() {
+        updateAreaEst(); // Ensure area is updated
+
+        let saleArea = parseFloat(ui.realSaleArea.value) || 0;
+        let ping = parseFloat(ui.ping.value) || 0;
+        
+        // Revenue
+        let price = parseFloat(ui.price.value) || 0;
+        let parking = parseFloat(ui.parkingSales.value) || 0;
+        let totalSales = (saleArea * price) + parking;
+
+        // Costs
+        let landUnitPrice = parseFloat(ui.landCost.value) || 0;
+        let totalLandCost = ping * landUnitPrice;
+        
+        let constUnitPrice = parseFloat(ui.constCost.value) || 0;
+        let totalConstCost = saleArea * constUnitPrice;
+        let hardCost = totalLandCost + totalConstCost;
+
+        let overheadRate = (parseFloat(ui.overhead.value) || 0) / 100;
+        let overheadCost = totalSales * overheadRate;
+
+        // Broker Fee (Input is dollars, convert to wan for calc)
+        let brokerFeeRaw = parseFloat(ui.brokerFee.value) || 0; 
+        let brokerFeeWan = brokerFeeRaw / 10000;
+        
+        // Broker Feedback
+        if(totalSales > 0) {
+            let brokerPct = (brokerFeeWan / totalSales) * 100;
+            ui.fbBroker.innerText = `約佔總銷 ${brokerPct.toFixed(2)}%`;
+            if(brokerPct > 6) {
+                ui.warnBroker.style.display = 'block';
+                ui.fbBroker.style.color = '#E74C3C';
+            } else {
+                ui.warnBroker.style.display = 'none';
+                ui.fbBroker.style.color = '#2980B9';
+            }
+        }
+
+        // PreTax Profit
+        let preTax = totalSales - hardCost - overheadCost - brokerFeeWan;
+
+        // Tax
+        let landTax = parseFloat(ui.landTax.value) || 0;
+        let landIncBase = parseFloat(ui.landIncBase.value) || 0;
+        
+        // 房地合一稅基 = 稅前 - 土增稅 - 土地漲價總數額
+        // (註：實務上已繳納土增稅不得列費用，但其稅基可扣除。此處簡化邏輯：利潤 - 漲價數額)
+        // 稅基 = (售價 - 成本 - 費用 - 土地漲價總數額)
+        // 這裡的 preTax 已經是 (售價 - 成本 - 費用)
+        let taxBase = preTax - landIncBase;
+        if(taxBase < 0) taxBase = 0;
+        
+        let houseTax = taxBase * 0.2; // 20%
+        let netProfit = preTax - landTax - houseTax; // 實拿 = 稅前 - 土增 - 房地合一
+
+        // Render
+        ui.tSales.innerText = format(totalSales);
+        ui.tHardCost.innerText = format(hardCost);
+        ui.tOverhead.innerText = format(overheadCost);
+        ui.tBroker.innerText = format(brokerFeeWan);
+        ui.tPreTax.innerText = format(preTax);
+        ui.tLandTax.innerText = format(landTax);
+        ui.tHouseTax.innerText = format(houseTax);
+        ui.tNetProfit.innerText = format(netProfit);
+    }
+
+    // --- B. Reverse Calculation (Target Pricing) ---
+    function calcReverse() {
+        // Goal: Find Price s.t. Net Profit = Target
+        // Net = (Sales - Costs - Exp - Broker - LandTax - HouseTax)
+        // HouseTax = (Sales - Costs - Exp - Broker - LandIncBase) * 0.2
+        // Let Sales = S.
+        // Costs (Fixed) = LandCost + ConstCost + LandTax. (Note: ConstCost depends on sales area, so it's fixed amount)
+        // Expenses (Variable) = S * Overhead%
+        // Broker Fee = Fixed Amount (Input)
+        // Let Target = T
+        
+        // Net = (S - C_hard - S*r - F_broker - LandTax) - [(S - C_hard - S*r - F_broker - LandInc) * 0.2]
+        // Net = 0.8 * (S - C_hard - S*r - F_broker) + 0.2 * LandInc - LandTax
+        // Note: LandTax is separate deduction from cash flow, but tax calc uses LandInc.
+        
+        // Let's Simplify:
+        // EBIT = S * (1 - r) - FixedCosts (Land+Const+Broker)
+        // TaxBase = EBIT - LandInc
+        // Tax = TaxBase * 0.2
+        // CashOut = EBIT - LandTax - Tax = Target
+        
+        // EBIT - LandTax - (EBIT - LandInc)*0.2 = Target
+        // 0.8 * EBIT + 0.2 * LandInc - LandTax = Target
+        // 0.8 * EBIT = Target + LandTax - 0.2 * LandInc
+        // EBIT = (Target + LandTax - 0.2 * LandInc) / 0.8
+        
+        // Now find S from EBIT:
+        // S * (1 - r) - FixedCosts = EBIT
+        // S = (EBIT + FixedCosts) / (1 - r)
+
+        let target = parseFloat(ui.targetNet.value) || 0;
+        let saleArea = parseFloat(ui.realSaleArea.value) || 0;
+        let ping = parseFloat(ui.ping.value) || 0;
+        
+        // Fixed Costs
+        let landCost = ping * (parseFloat(ui.landCost.value) || 0);
+        let constCost = saleArea * (parseFloat(ui.constCost.value) || 0);
+        let brokerWan = (parseFloat(ui.brokerFee.value) || 0) / 10000;
+        let fixedCosts = landCost + constCost + brokerWan;
+        
+        // Variable Rate
+        let r = (parseFloat(ui.overhead.value) || 0) / 100;
+        
+        // Tax Params
+        let landTax = parseFloat(ui.landTax.value) || 0;
+        let landInc = parseFloat(ui.landIncBase.value) || 0;
+
+        // Step 1: Calc Required EBIT
+        // 0.8 * EBIT = Target + LandTax - 0.2 * LandInc
+        let requiredEBIT = (target + landTax - (0.2 * landInc)) / 0.8;
+        
+        // Step 2: Calc Required Sales
+        let reqSales = (requiredEBIT + fixedCosts) / (1 - r);
+        
+        // Step 3: Calc Price
+        let reqPrice = (saleArea > 0) ? (reqSales / saleArea) : 0;
+        
+        // Verify Tax for display
+        let estTaxBase = requiredEBIT - landInc;
+        if(estTaxBase < 0) estTaxBase = 0;
+        let estHouseTax = estTaxBase * 0.2;
+        let totalEstTax = landTax + estHouseTax;
+
+        // Render
+        ui.outReqPrice.innerText = reqPrice.toFixed(1);
+        ui.outReqSales.innerText = format(reqSales) + " 萬";
+        ui.outEstTax.innerText = format(totalEstTax) + " 萬";
+    }
+
+    // Init
+    calc();
+</script>
+
+</body>
+</html>
